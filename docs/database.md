@@ -38,7 +38,8 @@ documents ── polymorphic metadata for blobs in Azure Storage
 | owner_id | uuid | FK → users |
 | name | text | |
 | address_line1 / line2 / city / region / postal_code / country | text | |
-| property_type | enum | `single_family` · `multi_family` · `condo` · `commercial` |
+| property_type | enum | `single_family` · `multi_family` · `condo` · `student_house` |
+| shared_bathrooms | numeric | nullable; bathrooms shared by a whole student house |
 | created_at / updated_at | timestamptz | |
 
 ### `units`
@@ -50,7 +51,14 @@ documents ── polymorphic metadata for blobs in Azure Storage
 | bedrooms / bathrooms | numeric | |
 | square_feet | int | nullable |
 | market_rent | numeric(12,2) | |
-| status | enum | `vacant` · `occupied` · `unavailable` |
+| status | enum | `available` · `unavailable` (availability only; occupancy is derived) |
+| capacity | smallint | people who can lease it at once, 1–10; 2+ for a shared room |
+
+> **Student houses** are rented by the room: each bedroom is a unit (bedrooms 1,
+> bathrooms 0) with its own leases, and the house's bathrooms live in
+> `properties.shared_bathrooms`. Occupancy (`vacant` · `partial` · `full` ·
+> `unavailable`) isn't stored. It's computed from today's active leases against
+> `capacity` (`Unit.occupied_places`).
 
 ### `tenants`
 | Column | Type | Notes |
@@ -70,9 +78,14 @@ documents ── polymorphic metadata for blobs in Azure Storage
 | rent_amount | numeric(12,2) | |
 | deposit_amount | numeric(12,2) | |
 | billing_day | int | day of month rent is due, 1–28 |
+| place | smallint | which of the unit's places an active lease holds (1..capacity); null for drafts |
 | status | enum | `draft` · `active` · `expired` · `terminated` |
 
-> Constraint: no two `active` leases may overlap on the same `unit_id`. Enforce with an exclusion constraint on a daterange.
+> Constraint: no two `active` leases may hold the same `(unit_id, place)` on
+> overlapping dates (exclusion constraint on a daterange), and every active lease
+> has a place. `lease_service` gives a lease the lowest free place when it becomes
+> active, with the unit row locked, so a unit never has more than `capacity`
+> overlapping active leases. With capacity 1 this is the original one-lease rule.
 
 ### `invoices`
 | Column | Type | Notes |

@@ -49,7 +49,7 @@ Base URL: `/api/v1`. Interactive docs are served at `/docs` (Swagger) and `/redo
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/properties` | List properties owned by the caller |
-| POST | `/properties` | Create a property |
+| POST | `/properties` | Create a property. A `student_house` may include `rooms` (`label`, `market_rent`, optional `capacity`, `square_feet`), created with the house in one transaction |
 | GET | `/properties/{id}` | Retrieve one |
 | PATCH | `/properties/{id}` | Update |
 | DELETE | `/properties/{id}` | Delete (cascades to units) |
@@ -59,10 +59,10 @@ Base URL: `/api/v1`. Interactive docs are served at `/docs` (Swagger) and `/redo
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/units` | List, filterable by `property_id` and `status` |
+| GET | `/units` | List, filterable by `property_id`, `status` (`available`/`unavailable`) and `occupancy` (`vacant`/`partial`/`full`/`unavailable`) |
 | POST | `/units` | Create |
 | GET | `/units/{id}` | Retrieve |
-| PATCH | `/units/{id}` | Update |
+| PATCH | `/units/{id}` | Update. 409 if `capacity` would drop below the places active leases hold |
 | DELETE | `/units/{id}` | Delete |
 
 ## Tenants — `/tenants`
@@ -80,10 +80,10 @@ Base URL: `/api/v1`. Interactive docs are served at `/docs` (Swagger) and `/redo
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/leases` | List, filterable by `unit_id`, `tenant_id`, `status` |
-| POST | `/leases` | Create — 409 if it overlaps an active lease on the unit |
+| POST | `/leases` | Create. An active lease takes a free place in its unit; 409 `lease_overlap` if every place is taken for those dates |
 | GET | `/leases/{id}` | Retrieve |
 | PATCH | `/leases/{id}` | Update a draft lease |
-| POST | `/leases/{id}/activate` | Move `draft` → `active` |
+| POST | `/leases/{id}/activate` | Move `draft` → `active`, taking a free place (409 if none) |
 | POST | `/leases/{id}/renew` | Create a successor lease |
 | POST | `/leases/{id}/terminate` | End early with a reason and date |
 
