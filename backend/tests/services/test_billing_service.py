@@ -173,7 +173,7 @@ async def test_generate_invoice_persists_and_is_idempotent(
         bedrooms=1,
         bathrooms=1,
         market_rent=Decimal("1000.00"),
-        status=UnitStatus.OCCUPIED,
+        status=UnitStatus.AVAILABLE,
     )
     tenant = Tenant(
         full_name="Billing Tenant",
@@ -188,6 +188,7 @@ async def test_generate_invoice_persists_and_is_idempotent(
         rent_amount=Decimal("1000.00"),
         deposit_amount=Decimal("1000.00"),
         billing_day=1,
+        place=1,
         status=LeaseStatus.ACTIVE,
     )
     db_session.add_all([property_, unit, tenant, lease])
@@ -218,7 +219,7 @@ async def test_late_fee_sweep_applies_fee_only_once(db_session: AsyncSession, ma
         bedrooms=1,
         bathrooms=1,
         market_rent=Decimal("1000.00"),
-        status=UnitStatus.OCCUPIED,
+        status=UnitStatus.AVAILABLE,
     )
     tenant = Tenant(
         full_name="Late Fee Tenant",
@@ -233,6 +234,7 @@ async def test_late_fee_sweep_applies_fee_only_once(db_session: AsyncSession, ma
         rent_amount=Decimal("1000.00"),
         deposit_amount=Decimal("1000.00"),
         billing_day=1,
+        place=1,
         status=LeaseStatus.ACTIVE,
     )
     db_session.add_all([property_, unit, tenant, lease])

@@ -36,7 +36,7 @@ async def test_database_rejects_overlapping_active_leases(db_session, make_user)
         bedrooms=2,
         bathrooms=1,
         market_rent=Decimal("1800.00"),
-        status=UnitStatus.VACANT,
+        status=UnitStatus.AVAILABLE,
     )
     db_session.add(unit)
     await db_session.flush()
@@ -50,6 +50,7 @@ async def test_database_rejects_overlapping_active_leases(db_session, make_user)
             rent_amount=Decimal("1800.00"),
             deposit_amount=Decimal("1800.00"),
             billing_day=1,
+            place=1,
             status=LeaseStatus.ACTIVE,
         )
     )
@@ -64,6 +65,7 @@ async def test_database_rejects_overlapping_active_leases(db_session, make_user)
             rent_amount=Decimal("1900.00"),
             deposit_amount=Decimal("1900.00"),
             billing_day=1,
+            place=1,
             status=LeaseStatus.ACTIVE,
         )
     )

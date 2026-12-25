@@ -38,7 +38,7 @@ async def _persist_lease(
         bedrooms=1,
         bathrooms=1,
         market_rent=Decimal("1000.00"),
-        status=UnitStatus.OCCUPIED,
+        status=UnitStatus.AVAILABLE,
     )
     tenant = Tenant(
         full_name="Scheduled Tenant",
@@ -53,6 +53,7 @@ async def _persist_lease(
         rent_amount=Decimal("1000.00"),
         deposit_amount=Decimal("1000.00"),
         billing_day=billing_day,
+        place=1 if status == LeaseStatus.ACTIVE else None,
         status=status,
     )
     db.add_all([property_, unit, tenant, lease])

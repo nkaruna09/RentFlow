@@ -5,9 +5,10 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, Text, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, Numeric, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,7 +22,8 @@ class PropertyType(str, enum.Enum):
     SINGLE_FAMILY = "single_family"
     MULTI_FAMILY = "multi_family"
     CONDO = "condo"
-    COMMERCIAL = "commercial"
+    # One house rented by the room: each bedroom is a unit with its own leases.
+    STUDENT_HOUSE = "student_house"
 
 
 class Property(Base):
@@ -47,6 +49,9 @@ class Property(Base):
         ),
         nullable=False,
     )
+    # Bathrooms shared by the whole building (student houses, where each room
+    # unit has none of its own). Null when bathrooms are tracked per unit.
+    shared_bathrooms: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
