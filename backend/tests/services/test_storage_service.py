@@ -4,8 +4,10 @@ from unittest.mock import MagicMock, patch
 from uuid import UUID
 
 import pytest
+from azure.core.exceptions import ResourceNotFoundError
 
 from app.core.config import Settings
+from app.core.exceptions import NotFoundError
 from app.services import storage_service
 
 OWNER_ID = UUID("11111111-1111-1111-1111-111111111111")
@@ -80,3 +82,17 @@ async def test_upload_never_overwrites_and_returns_the_blob_url() -> None:
     kwargs = blob.upload_blob.call_args.kwargs
     assert kwargs["overwrite"] is False
     assert kwargs["content_settings"].content_type == "application/pdf"
+
+
+async def test_download_of_a_missing_blob_is_a_404() -> None:
+    container = MagicMock()
+    container.get_blob_client.return_value.download_blob.side_effect = ResourceNotFoundError(
+        "BlobNotFound"
+    )
+    with (
+        patch.object(storage_service, "_container_client", return_value=container),
+        pytest.raises(NotFoundError) as exc_info,
+    ):
+        await storage_service.download("lease/a/b/c.pdf")
+
+    assert exc_info.value.status_code == 404
