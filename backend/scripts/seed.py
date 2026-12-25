@@ -69,12 +69,33 @@ PROPERTIES: list[dict[str, Any]] = [
     },
 ]
 
+# Rented by the room: 7 bedrooms, 2.5 shared bathrooms, Room 7 shared by two.
+STUDENT_HOUSE: dict[str, Any] = {
+    "name": "Ainslie Student House",
+    "address_line1": "88 Ainslie Ave",
+    "city": "Hamilton",
+    "region": "ON",
+    "postal_code": "L8S 1V5",
+    "country": "CA",
+    "property_type": PropertyType.STUDENT_HOUSE,
+    "shared_bathrooms": Decimal("2.5"),
+    "rooms": [
+        {"label": f"Room {number}", "market_rent": Decimal("750.00")} for number in range(1, 7)
+    ]
+    + [{"label": "Room 7", "market_rent": Decimal("600.00"), "capacity": 2}],
+}
+
 # (unit label, tenant name, email, months since the lease started, months unpaid)
 # Marcus is two months behind so at least one invoice is past due on any day.
 LEASES = [
     ("101", "Priya Shah", TENANT_EMAIL, 4, 1),
     ("201", "Marcus Lee", "marcus.lee@example.com", 7, 2),
     ("Main", "The Okafor Family", "okafor@example.com", 2, 1),
+    ("Room 1", "Ava Chen", "ava.chen@example.com", 3, 1),
+    ("Room 2", "Liam Patel", "liam.patel@example.com", 3, 1),
+    ("Room 4", "Noah Kim", "noah.kim@example.com", 3, 1),
+    ("Room 7", "Jordan Rivera", "jordan.rivera@example.com", 3, 1),
+    ("Room 7", "Sofia Rossi", "sofia.rossi@example.com", 3, 1),
 ]
 
 
@@ -111,7 +132,6 @@ async def seed(db: AsyncSession) -> bool:
         values: dict[str, object] = {k: v for k, v in spec.items() if k != "units"}
         property_ = await property_service.create_property(db, landlord.id, values)
         for label, bedrooms, bathrooms, square_feet, rent in unit_specs:
-            leased = any(lease[0] == label for lease in LEASES)
             units[label] = await unit_service.create_unit(
                 db,
                 landlord.id,
@@ -122,9 +142,15 @@ async def seed(db: AsyncSession) -> bool:
                     "bathrooms": Decimal(bathrooms),
                     "square_feet": square_feet,
                     "market_rent": Decimal(rent),
-                    "status": UnitStatus.OCCUPIED if leased else UnitStatus.VACANT,
+                    "status": UnitStatus.AVAILABLE,
                 },
             )
+
+    house = await property_service.create_property(db, landlord.id, dict(STUDENT_HOUSE))
+    rooms, _ = await unit_service.list_units(
+        db, landlord.id, property_id=house.id, unit_status=None, page=1, page_size=100
+    )
+    units.update({room.label: room for room in rooms})
 
     for label, name, email, months_ago, months_unpaid in LEASES:
         unit = units[label]
