@@ -3,9 +3,12 @@
 #
 #   scripts/azure/rollback.sh <staging|production> <api|web> [revision]
 #
-# Without [revision], targets the most recent revision other than the one
-# serving now. deploy-revision.sh keeps that revision active after every deploy,
-# so the shift is instant. Older revisions are re-activated first if needed.
+# Without [revision], targets the most recent *active* revision other than the
+# one serving now. deploy-revision.sh keeps the previous release active after
+# every deploy and deactivates revisions that fail their health check, so this
+# is the last good release, never an abandoned one. Only if nothing else is
+# active does it fall back to the newest provisioned inactive revision, which is
+# re-activated first.
 # Traffic only moves once the target answers its health check on its own URL.
 #
 # This does NOT undo database migrations. Check that the target release works
@@ -25,8 +28,13 @@ esac
 serving=$(serving_revision "$app")
 target=${3:-}
 if [[ -z "$target" ]]; then
-  target=$(az containerapp revision list -n "$app" -g "$RESOURCE_GROUP" --all \
-    --query "sort_by([?name != '$serving'], &properties.createdTime)[-1].name" -o tsv)
+  target=$(az containerapp revision list -n "$app" -g "$RESOURCE_GROUP" \
+    --query "sort_by([?name != '$serving' && properties.active], &properties.createdTime)[-1].name" -o tsv)
+  if [[ -z "$target" ]]; then
+    warn "no other active revision of $app; falling back to the newest inactive one"
+    target=$(az containerapp revision list -n "$app" -g "$RESOURCE_GROUP" --all \
+      --query "sort_by([?name != '$serving' && properties.provisioningState == 'Provisioned'], &properties.createdTime)[-1].name" -o tsv)
+  fi
 fi
 [[ -n "$target" ]] || die "no earlier revision of $app to roll back to"
 [[ "$target" != "$serving" ]] || die "$target is already serving"

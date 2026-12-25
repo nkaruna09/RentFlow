@@ -99,7 +99,9 @@ jobs:
             echo "api_url=https://$api_fqdn"
             echo "web_url=https://$web_fqdn"
             # Revision suffixes must start with a letter and be unique per app.
-            echo "revision_suffix=r${GITHUB_SHA::7}-${GITHUB_RUN_ATTEMPT}"
+            # The run number keeps a redeploy of the same commit (a new dispatch
+            # restarts GITHUB_RUN_ATTEMPT at 1) from colliding with the last one.
+            echo "revision_suffix=r${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           } >>"$GITHUB_OUTPUT"
 
       - name: Build and push images
