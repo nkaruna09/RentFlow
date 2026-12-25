@@ -11,16 +11,20 @@ The sync Azure SDK client runs in a worker thread; files are capped at
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import uuid
 from functools import lru_cache
 from urllib.parse import unquote, urlparse
 
+from azure.core.exceptions import ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient, ContainerClient, ContentSettings
 
 from app.core.azure import get_azure_credential
 from app.core.config import get_settings
-from app.core.exceptions import RentFlowError
+from app.core.exceptions import NotFoundError, RentFlowError
+
+logger = logging.getLogger(__name__)
 
 _UNSAFE_FILENAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -87,7 +91,13 @@ def _upload(blob_name: str, data: bytes, content_type: str) -> str:
 
 
 def _download(blob_name: str) -> bytes:
-    return bytes(_container_client().get_blob_client(blob_name).download_blob().readall())
+    try:
+        return bytes(_container_client().get_blob_client(blob_name).download_blob().readall())
+    except ResourceNotFoundError as exc:
+        # The metadata row exists but the bytes don't: storage and the database
+        # are out of sync. A 404 for the caller, a warning for us.
+        logger.warning("Document blob is missing", extra={"context": {"blob_name": blob_name}})
+        raise NotFoundError("Document content not found") from exc
 
 
 def _delete(blob_name: str) -> None:

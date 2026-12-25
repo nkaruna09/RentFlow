@@ -121,7 +121,7 @@ never returned. Access follows the owning record, and anything the caller can't 
 | --- | --- | --- |
 | GET | `/documents?owner_type=&owner_id=` | List documents attached to a record |
 | POST | `/documents` | Upload (`multipart/form-data`: `owner_type`, `owner_id`, `file`). PDF/JPEG/PNG/WebP, ≤ 10 MB |
-| GET | `/documents/{id}/content` | Download the file (`Content-Disposition: attachment`) |
+| GET | `/documents/{id}/content` | Download the file (`Content-Disposition: attachment`). 404 `Document content not found` if the record exists but its file is gone from storage |
 
 | `owner_type` | Read | Upload |
 | --- | --- | --- |

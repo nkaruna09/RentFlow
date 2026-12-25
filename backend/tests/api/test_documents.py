@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+from azure.core.exceptions import ResourceNotFoundError
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -217,5 +218,46 @@ async def test_receipts_are_hidden_from_tenants_and_missing_payments(
                     )
                     assert response.status_code == 404
         upload.assert_not_awaited()
+    finally:
+        app.dependency_overrides.clear()
+
+
+async def test_download_is_a_404_when_the_blob_is_missing(
+    db_session: AsyncSession, make_user
+) -> None:
+    """The metadata row outlived its blob (e.g. emulator data was reset)."""
+    landlord, _, _, lease, _ = await _fixture(db_session, make_user)
+    _, upload, _ = _fake_storage()
+    container = MagicMock()
+    container.get_blob_client.return_value.download_blob.side_effect = ResourceNotFoundError(
+        "BlobNotFound"
+    )
+
+    async def override_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_db
+    try:
+        with (
+            patch.object(storage_service, "upload", upload),
+            patch.object(storage_service, "_container_client", return_value=container),
+        ):
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                created = await client.post(
+                    "/api/v1/documents",
+                    data={"owner_type": "lease", "owner_id": str(lease.id)},
+                    files={"file": ("lease.pdf", PDF, "application/pdf")},
+                    headers=_headers(landlord.id),
+                )
+                assert created.status_code == 201
+
+                content = await client.get(
+                    f"/api/v1/documents/{created.json()['id']}/content",
+                    headers=_headers(landlord.id),
+                )
+                assert content.status_code == 404
+                assert content.json()["detail"] == "Document content not found"
     finally:
         app.dependency_overrides.clear()
