@@ -57,7 +57,7 @@ async def test_property_crud_and_unit_listing(db_session: AsyncSession, make_use
                 bedrooms=2,
                 bathrooms=1,
                 market_rent=Decimal("1800.00"),
-                status=UnitStatus.VACANT,
+                status=UnitStatus.AVAILABLE,
             )
             db_session.add(unit)
             await db_session.flush()

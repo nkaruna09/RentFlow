@@ -35,7 +35,7 @@ async def _lease_fixture(db_session: AsyncSession, make_user):
         bedrooms=2,
         bathrooms=1,
         market_rent=Decimal("1800.00"),
-        status=UnitStatus.VACANT,
+        status=UnitStatus.AVAILABLE,
     )
     tenant = Tenant(full_name="Lease Tenant", email="lease@example.com", phone="555-0100")
     db_session.add_all([property_, unit, tenant])
@@ -107,6 +107,7 @@ async def test_renew_creates_successor_without_mutating_original(
         rent_amount=Decimal("1800.00"),
         deposit_amount=Decimal("1800.00"),
         billing_day=1,
+        place=1,
         status=LeaseStatus.ACTIVE,
     )
     db_session.add(original)
@@ -149,6 +150,7 @@ async def test_termination_requires_early_date_and_cannot_be_reactivated(
         rent_amount=Decimal("1800.00"),
         deposit_amount=Decimal("1800.00"),
         billing_day=1,
+        place=1,
         status=LeaseStatus.ACTIVE,
     )
     db_session.add(lease)

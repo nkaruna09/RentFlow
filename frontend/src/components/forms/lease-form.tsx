@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { describeOccupancy } from "@/lib/occupancy";
 import type { Lease, LeaseCreate, LeaseStatus, Tenant, Unit } from "@/types/api";
 
 export type LeaseFormValues = LeaseCreate;
@@ -145,7 +146,7 @@ export function LeaseForm({
             <option value="">Select a unit</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
-                {unit.label}
+                {unit.occupancy ? `${unit.label} — ${describeOccupancy(unit).label}` : unit.label}
               </option>
             ))}
           </select>

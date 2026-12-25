@@ -45,7 +45,7 @@ async def test_unit_crud_duplicate_label_and_filtering(db_session: AsyncSession,
         "bedrooms": 2,
         "bathrooms": 1,
         "market_rent": "1800.00",
-        "status": "vacant",
+        "status": "available",
     }
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -61,7 +61,7 @@ async def test_unit_crud_duplicate_label_and_filtering(db_session: AsyncSession,
 
             filtered = await client.get(
                 "/api/v1/units",
-                params={"property_id": str(property_.id), "status": "vacant", "page_size": 1},
+                params={"property_id": str(property_.id), "occupancy": "vacant", "page_size": 1},
                 headers=headers,
             )
             assert filtered.status_code == 200
@@ -70,11 +70,12 @@ async def test_unit_crud_duplicate_label_and_filtering(db_session: AsyncSession,
 
             updated = await client.patch(
                 f"/api/v1/units/{unit_id}",
-                json={"label": "Unit 1A", "status": "occupied"},
+                json={"label": "Unit 1A", "status": "unavailable"},
                 headers=headers,
             )
             assert updated.status_code == 200
             assert updated.json()["label"] == "Unit 1A"
+            assert updated.json()["occupancy"] == "unavailable"
 
             fetched = await client.get(f"/api/v1/units/{unit_id}", headers=headers)
             assert fetched.status_code == 200
@@ -94,7 +95,7 @@ async def test_units_do_not_leak_between_landlords(db_session: AsyncSession, mak
         bedrooms=1,
         bathrooms=1,
         market_rent=Decimal("1200.00"),
-        status=UnitStatus.VACANT,
+        status=UnitStatus.AVAILABLE,
     )
     db_session.add(unit)
     await db_session.flush()

@@ -44,7 +44,7 @@ async def _maintenance_fixture(
         bedrooms=Decimal("2"),
         bathrooms=Decimal("1"),
         market_rent=Decimal("1800.00"),
-        status=UnitStatus.OCCUPIED,
+        status=UnitStatus.AVAILABLE,
     )
     other_unit = Unit(
         property=property_,
@@ -52,7 +52,7 @@ async def _maintenance_fixture(
         bedrooms=Decimal("1"),
         bathrooms=Decimal("1"),
         market_rent=Decimal("1500.00"),
-        status=UnitStatus.VACANT,
+        status=UnitStatus.AVAILABLE,
     )
     tenant = Tenant(
         user_id=tenant_user.id,
@@ -68,6 +68,7 @@ async def _maintenance_fixture(
         rent_amount=Decimal("1800.00"),
         deposit_amount=Decimal("1800.00"),
         billing_day=1,
+        place=1,
         status=LeaseStatus.ACTIVE,
     )
     db.add_all([property_, unit, other_unit, tenant, lease])

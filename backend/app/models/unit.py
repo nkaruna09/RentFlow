@@ -9,12 +9,14 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -31,9 +33,13 @@ if TYPE_CHECKING:
 
 
 class UnitStatus(str, enum.Enum):
-    VACANT = "vacant"
-    OCCUPIED = "occupied"
-    UNAVAILABLE = "unavailable"
+    """Whether a unit can be leased. Occupancy comes from active leases instead."""
+
+    AVAILABLE = "available"
+    UNAVAILABLE = "unavailable"  # off the market, e.g. under renovation
+
+
+MAX_UNIT_CAPACITY = 10
 
 
 class Unit(Base):
@@ -41,6 +47,9 @@ class Unit(Base):
     __table_args__ = (
         Index("ix_units_property_id", "property_id"),
         UniqueConstraint("property_id", "label", name="uq_units_property_label"),
+        CheckConstraint(
+            f"capacity BETWEEN 1 AND {MAX_UNIT_CAPACITY}", name="ck_units_capacity_range"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -60,6 +69,11 @@ class Unit(Base):
         ),
         nullable=False,
     )
+    # How many people can hold a lease on this unit at once: 1 for an apartment
+    # or a single room, 2 for a shared room in a student house.
+    capacity: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -71,5 +85,9 @@ class Unit(Base):
     leases: Mapped[list[Lease]] = relationship(back_populates="unit")
     maintenance_requests: Mapped[list[MaintenanceRequest]] = relationship(back_populates="unit")
 
+    if TYPE_CHECKING:
+        # Active leases covering today; mapped in app/models/lease.py, which owns Lease.
+        occupied_places: Mapped[int]
 
-__all__ = ["Unit", "UnitStatus"]
+
+__all__ = ["MAX_UNIT_CAPACITY", "Unit", "UnitStatus"]

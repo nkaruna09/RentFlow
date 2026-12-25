@@ -35,7 +35,7 @@ async def _lease_fixture(db: AsyncSession, make_user):
         bedrooms=1,
         bathrooms=1,
         market_rent=Decimal("1000.00"),
-        status=UnitStatus.OCCUPIED,
+        status=UnitStatus.AVAILABLE,
     )
     tenant = Tenant(
         full_name="Payment Tenant",
@@ -50,6 +50,7 @@ async def _lease_fixture(db: AsyncSession, make_user):
         rent_amount=Decimal("1000.00"),
         deposit_amount=Decimal("1000.00"),
         billing_day=1,
+        place=1,
         status=LeaseStatus.ACTIVE,
     )
     db.add_all([property_, unit, tenant, lease])

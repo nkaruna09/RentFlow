@@ -3,6 +3,7 @@ import type {
   Unit,
   UnitCreate,
   UnitList,
+  UnitOccupancy,
   UnitStatus,
   UnitUpdate,
 } from "@/types/api";
@@ -10,6 +11,7 @@ import type {
 export interface UnitListParams {
   property_id?: string;
   status?: UnitStatus;
+  occupancy?: UnitOccupancy;
   page?: number;
   page_size?: number;
 }

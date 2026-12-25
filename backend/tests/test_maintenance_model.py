@@ -36,7 +36,7 @@ async def test_maintenance_request_and_comment_persist(db_session: AsyncSession,
         bedrooms=Decimal("1"),
         bathrooms=Decimal("1"),
         market_rent=Decimal("1200.00"),
-        status=UnitStatus.OCCUPIED,
+        status=UnitStatus.AVAILABLE,
     )
     request = MaintenanceRequest(
         unit=unit,

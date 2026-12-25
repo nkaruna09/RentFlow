@@ -12,7 +12,7 @@ from app.api.deps import require_role
 from app.db.session import get_db
 from app.models.unit import UnitStatus
 from app.models.user import User, UserRole
-from app.schemas.unit import UnitCreate, UnitList, UnitRead, UnitUpdate
+from app.schemas.unit import UnitCreate, UnitList, UnitOccupancy, UnitRead, UnitUpdate
 from app.services import unit_service
 
 router = APIRouter(prefix="/units", tags=["units"])
@@ -26,6 +26,7 @@ async def list_units(
     db: AsyncSession = Depends(get_db),
     property_id: uuid.UUID | None = None,
     status_filter: Annotated[UnitStatus | None, Query(alias="status")] = None,
+    occupancy: UnitOccupancy | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
 ) -> UnitList:
@@ -34,6 +35,7 @@ async def list_units(
         current_user.id,
         property_id=property_id,
         unit_status=status_filter,
+        occupancy=occupancy,
         page=page,
         page_size=page_size,
     )

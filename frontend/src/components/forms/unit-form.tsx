@@ -24,13 +24,14 @@ const emptyValues: UnitFormValues = {
   bathrooms: "",
   square_feet: null,
   market_rent: "",
-  status: "vacant",
+  status: "available",
+  capacity: 1,
 };
 
+// Occupied/vacant isn't set by hand: it comes from the unit's active leases.
 const statusOptions: Array<{ value: UnitStatus; label: string }> = [
-  { value: "vacant", label: "Vacant" },
-  { value: "occupied", label: "Occupied" },
-  { value: "unavailable", label: "Unavailable" },
+  { value: "available", label: "Available to lease" },
+  { value: "unavailable", label: "Unavailable (off the market, e.g. renovation)" },
 ];
 
 export function UnitForm({
@@ -76,6 +77,7 @@ export function UnitForm({
     await onSubmit({
       ...values,
       square_feet: values.square_feet == null ? null : Number(values.square_feet),
+      capacity: Number(values.capacity ?? 1),
     });
   }
 
@@ -176,9 +178,29 @@ export function UnitForm({
           />
         </div>
 
-        <div className="md:col-span-2">
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="unit-capacity">
+            People per lease (capacity)
+          </label>
+          <Input
+            id="unit-capacity"
+            type="number"
+            min="1"
+            max="10"
+            step="1"
+            value={values.capacity ?? 1}
+            onChange={(event) => updateField("capacity", Number(event.target.value))}
+            required
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            1 for an apartment or single room. 2+ for a shared room, where each person signs
+            their own lease.
+          </p>
+        </div>
+
+        <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="unit-status">
-            Status
+            Availability
           </label>
           <select
             id="unit-status"

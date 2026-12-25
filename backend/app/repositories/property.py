@@ -46,6 +46,22 @@ async def create(db: AsyncSession, *, owner_id: uuid.UUID, values: dict[str, obj
     return await property_repository.create(db, {"owner_id": owner_id, **values})
 
 
+async def create_with_units(
+    db: AsyncSession,
+    *,
+    owner_id: uuid.UUID,
+    values: dict[str, object],
+    units: list[dict[str, object]],
+) -> Property:
+    """Create a property and its units in one transaction (all or nothing)."""
+    property_ = Property(owner_id=owner_id, **values)
+    property_.units = [Unit(**unit_values) for unit_values in units]
+    db.add(property_)
+    await db.commit()
+    await db.refresh(property_)
+    return property_
+
+
 async def update(db: AsyncSession, property_: Property, values: dict[str, object]) -> Property:
     return await property_repository.update(db, property_, values)
 

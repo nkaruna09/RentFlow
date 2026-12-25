@@ -55,6 +55,9 @@ class LeaseRead(BaseModel):
     deposit_amount: Decimal
     billing_day: int
     status: LeaseStatus
+    # Which place in the unit an active lease holds (2 = second person in a
+    # shared room). Null for drafts.
+    place: int | None = None
     created_at: datetime
     updated_at: datetime
 

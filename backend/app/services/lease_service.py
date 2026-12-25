@@ -5,21 +5,53 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.lease import Lease, LeaseStatus
 from app.models.tenant import Tenant
+from app.models.unit import Unit
 from app.models.user import User
 from app.repositories import lease as lease_repository
 from app.repositories import unit as unit_repository
 
 OVERLAP_DETAIL = "Lease overlaps an active lease for this unit"
+SHARED_FULL_DETAIL = "Every place in this shared unit is leased for these dates"
 
 
 def _raise_overlap(exc: IntegrityError) -> None:
     raise ConflictError(OVERLAP_DETAIL, code="lease_overlap") from exc
+
+
+async def _free_place(
+    db: AsyncSession, unit_id: uuid.UUID, start_date: date, end_date: date
+) -> int:
+    """Pick the lowest place in 1..capacity no active lease holds on these dates.
+
+    Locks the unit row so concurrent activations on the same unit queue up
+    instead of both picking the same place; the exclusion constraint on
+    leases(unit_id, place, dates) is the backstop if anything slips past.
+    """
+    capacity = await db.scalar(select(Unit.capacity).where(Unit.id == unit_id).with_for_update())
+    if capacity is None:
+        raise NotFoundError("Unit not found")
+    taken = set(
+        await db.scalars(
+            select(Lease.place).where(
+                Lease.unit_id == unit_id,
+                Lease.status == LeaseStatus.ACTIVE,
+                Lease.start_date < end_date,
+                Lease.end_date > start_date,
+            )
+        )
+    )
+    for place in range(1, capacity + 1):
+        if place not in taken:
+            return place
+    detail = OVERLAP_DETAIL if capacity == 1 else SHARED_FULL_DETAIL
+    raise ConflictError(detail, code="lease_overlap")
 
 
 def _validate_dates(start_date: date, end_date: date) -> None:
@@ -74,6 +106,9 @@ async def create_lease(db: AsyncSession, current_user: User, values: dict[str, o
     requested_status = values.get("status", LeaseStatus.DRAFT)
     if requested_status not in {LeaseStatus.DRAFT, LeaseStatus.ACTIVE}:
         raise ValidationError("New leases must be draft or active")
+    values = {**values, "place": None}
+    if requested_status == LeaseStatus.ACTIVE:
+        values["place"] = await _free_place(db, unit_id, start_date, end_date)
     try:
         return await lease_repository.create(db, values)
     except IntegrityError as exc:
@@ -115,8 +150,11 @@ async def activate_lease(db: AsyncSession, lease_id: uuid.UUID, current_user: Us
     lease = await _get_for_manager(db, lease_id, current_user)
     if lease.status != LeaseStatus.DRAFT:
         raise ConflictError("Only draft leases can be activated")
+    place = await _free_place(db, lease.unit_id, lease.start_date, lease.end_date)
     try:
-        return await lease_repository.update(db, lease, {"status": LeaseStatus.ACTIVE})
+        return await lease_repository.update(
+            db, lease, {"status": LeaseStatus.ACTIVE, "place": place}
+        )
     except IntegrityError as exc:
         await db.rollback()
         _raise_overlap(exc)
