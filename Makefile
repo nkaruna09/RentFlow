@@ -15,7 +15,7 @@ help:
 	@echo "fmt       format both apps"
 
 up:
-	docker compose up --build
+	docker compose up --build --renew-anon-volumes
 
 down:
 	docker compose down
