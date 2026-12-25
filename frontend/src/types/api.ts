@@ -15,6 +15,7 @@ import type {
   PropertyType,
   Tenant,
   Unit,
+  UnitOccupancy,
   UnitStatus,
 } from "@/types/models";
 
@@ -62,6 +63,7 @@ export type {
   PropertyType,
   Tenant,
   Unit,
+  UnitOccupancy,
   UnitStatus,
 };
 
@@ -80,8 +82,17 @@ export interface PropertyCreate {
   postal_code: string;
   country: string;
   property_type: PropertyType;
+  shared_bathrooms?: string | null;
+  /** Student houses only: rooms created together with the house. */
+  rooms?: RoomCreate[];
 }
-export type PropertyUpdate = Partial<PropertyCreate>;
+export interface RoomCreate {
+  label: string;
+  market_rent: string;
+  capacity?: number;
+  square_feet?: number | null;
+}
+export type PropertyUpdate = Partial<Omit<PropertyCreate, "rooms">>;
 export interface UnitCreate {
   property_id: string;
   label: string;
@@ -90,6 +101,7 @@ export interface UnitCreate {
   square_feet?: number | null;
   market_rent: string;
   status: UnitStatus;
+  capacity?: number;
 }
 export type UnitUpdate = Partial<Omit<UnitCreate, "property_id">>;
 export interface TenantCreate {

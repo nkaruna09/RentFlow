@@ -34,6 +34,7 @@ const lease: Lease = {
   rent_amount: "1000.00",
   deposit_amount: "1000.00",
   billing_day: 1,
+  place: 1,
   status: "active",
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",

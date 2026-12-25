@@ -12,4 +12,15 @@ describe("lease form error handling", () => {
 
     expect(resolveLeaseSubmitError(error)).toContain("overlaps an active lease");
   });
+
+  it("surfaces a full shared room inline too", () => {
+    const error = new ApiError(409, {
+      detail: "Every place in this shared unit is leased for these dates",
+      code: "lease_overlap",
+    });
+
+    expect(resolveLeaseSubmitError(error)).toBe(
+      "Every place in this shared unit is leased for these dates",
+    );
+  });
 });

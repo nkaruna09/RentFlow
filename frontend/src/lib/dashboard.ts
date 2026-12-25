@@ -22,33 +22,45 @@ export async function listAllPages<T>(
   return [firstPage, ...remainingPages].flatMap((response) => response.items);
 }
 
+/**
+ * Occupancy is counted in places, not units, so a shared room with one of its
+ * two places leased counts as half full. Unavailable units are left out.
+ */
 export function computeOverviewStats(
-  units: Pick<Unit, "status">[],
+  units: Pick<Unit, "occupancy" | "occupied_places" | "capacity">[],
   leases: Pick<Lease, "status">[],
 ) {
-  const totalUnits = units.length;
-  const vacantUnits = units.filter((unit) => unit.status === "vacant").length;
+  const rentable = units.filter((unit) => unit.occupancy !== "unavailable");
+  const totalPlaces = rentable.reduce((sum, unit) => sum + unit.capacity, 0);
+  const occupiedPlaces = rentable.reduce(
+    (sum, unit) => sum + Math.min(unit.occupied_places, unit.capacity),
+    0,
+  );
+  const vacantUnits = rentable.filter((unit) => unit.occupancy === "vacant").length;
   const activeLeaseCount = leases.filter((lease) => lease.status === "active").length;
   const occupancyPercentage =
-    totalUnits === 0 ? 0 : Math.round(((totalUnits - vacantUnits) / totalUnits) * 100);
+    totalPlaces === 0 ? 0 : Math.round((occupiedPlaces / totalPlaces) * 100);
 
   return {
-    totalUnits,
+    totalUnits: units.length,
+    totalPlaces,
+    occupiedPlaces,
+    openPlaces: totalPlaces - occupiedPlaces,
     vacantUnits,
     activeLeaseCount,
     occupancyPercentage,
   };
 }
 
-export function filterUnits<T extends { property_id: string; status: string }>(
+export function filterUnits<T extends { property_id: string; occupancy: string }>(
   rows: T[],
   propertyId?: string,
-  status?: string,
+  occupancy?: string,
 ): T[] {
   return rows.filter((row) => {
     const matchesProperty = !propertyId || row.property_id === propertyId;
-    const matchesStatus = !status || row.status === status;
-    return matchesProperty && matchesStatus;
+    const matchesOccupancy = !occupancy || row.occupancy === occupancy;
+    return matchesProperty && matchesOccupancy;
   });
 }
 

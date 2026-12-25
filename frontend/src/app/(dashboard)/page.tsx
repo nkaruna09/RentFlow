@@ -50,7 +50,7 @@ export default function DashboardPage() {
     {
       label: "Occupancy",
       value: `${stats.occupancyPercentage}%`,
-      detail: `${Math.max(stats.totalUnits - stats.vacantUnits, 0)} of ${stats.totalUnits} units occupied`,
+      detail: `${stats.occupiedPlaces} of ${stats.totalPlaces} places leased (each person in a shared room counts)`,
       tone: "bg-sky-50 text-sky-700 ring-sky-200",
     },
     {
@@ -62,7 +62,7 @@ export default function DashboardPage() {
     {
       label: "Vacant units",
       value: String(stats.vacantUnits),
-      detail: "Units currently marked vacant",
+      detail: `Nobody on an active lease · ${stats.openPlaces} open places in total`,
       tone: "bg-amber-50 text-amber-700 ring-amber-200",
     },
     {

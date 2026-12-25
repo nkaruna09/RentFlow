@@ -11,6 +11,7 @@ import {
   listProperties,
   updateProperty,
 } from "@/lib/api/properties";
+import { propertyTypeLabels } from "@/lib/rooms";
 import type { Property } from "@/types/api";
 
 const PAGE_SIZE = 10;
@@ -30,7 +31,12 @@ const propertyColumns: Column<Property>[] = [
     ),
   },
   { key: "city", header: "City", sortable: true, accessor: (row) => row.city },
-  { key: "property_type", header: "Type", sortable: true, accessor: (row) => row.property_type },
+  {
+    key: "property_type",
+    header: "Type",
+    sortable: true,
+    accessor: (row) => propertyTypeLabels[row.property_type] ?? row.property_type,
+  },
   {
     key: "actions",
     header: "Actions",
@@ -66,6 +72,7 @@ function toFormValues(property: Property): PropertyFormValues {
     postal_code: property.postal_code,
     country: property.country,
     property_type: property.property_type,
+    shared_bathrooms: property.shared_bathrooms,
   };
 }
 
@@ -132,7 +139,10 @@ export default function PropertiesPage() {
 
     try {
       if (selectedProperty) {
-        await updateProperty(selectedProperty.id, values);
+        // Rooms are only created with a new house; later edits go through Units.
+        const updates = { ...values };
+        delete updates.rooms;
+        await updateProperty(selectedProperty.id, updates);
       } else {
         await createProperty(values);
       }
@@ -225,6 +235,7 @@ export default function PropertiesPage() {
       {isFormOpen ? (
         <PropertyForm
           initialValues={selectedProperty ? toFormValues(selectedProperty) : null}
+          isEditing={selectedProperty !== null}
           submitLabel={selectedProperty ? "Update property" : "Create property"}
           isSaving={submitting}
           onSubmit={handleSubmit}

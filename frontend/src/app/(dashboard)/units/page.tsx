@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { listProperties } from "@/lib/api/properties";
 import { createUnit, deleteUnit, listUnits, updateUnit } from "@/lib/api/units";
 import { filterUnits } from "@/lib/dashboard";
-import type { Property, Unit, UnitStatus } from "@/types/api";
+import { describeOccupancy, occupancyFilterOptions } from "@/lib/occupancy";
+import type { Property, Unit, UnitOccupancy } from "@/types/api";
 
 const PAGE_SIZE = 10;
 
@@ -21,15 +22,9 @@ function toFormValues(unit: Unit): UnitFormValues {
     square_feet: unit.square_feet ?? null,
     market_rent: unit.market_rent,
     status: unit.status,
+    capacity: unit.capacity,
   };
 }
-
-const statusOptions: Array<{ value: UnitStatus | "all"; label: string }> = [
-  { value: "all", label: "All statuses" },
-  { value: "vacant", label: "Vacant" },
-  { value: "occupied", label: "Occupied" },
-  { value: "unavailable", label: "Unavailable" },
-];
 
 export default function UnitsPage() {
   const [properties, setProperties] = useState<Property[]>([]);
@@ -43,7 +38,7 @@ export default function UnitsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [propertyFilter, setPropertyFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<UnitStatus | "all">("all");
+  const [occupancyFilter, setOccupancyFilter] = useState<UnitOccupancy | "all">("all");
   const [sortKey, setSortKey] = useState<string | null>("label");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
@@ -68,7 +63,7 @@ export default function UnitsPage() {
           page: nextPage,
           page_size: PAGE_SIZE,
           property_id: propertyFilter === "all" ? undefined : propertyFilter,
-          status: statusFilter === "all" ? undefined : statusFilter,
+          occupancy: occupancyFilter === "all" ? undefined : occupancyFilter,
         });
         setUnits(response.items);
         setTotal(response.total);
@@ -79,7 +74,7 @@ export default function UnitsPage() {
         setLoading(false);
       }
     },
-    [propertyFilter, statusFilter],
+    [propertyFilter, occupancyFilter],
   );
 
   useEffect(() => {
@@ -100,9 +95,9 @@ export default function UnitsPage() {
       filterUnits(
         units,
         propertyFilter === "all" ? undefined : propertyFilter,
-        statusFilter === "all" ? undefined : statusFilter,
+        occupancyFilter === "all" ? undefined : occupancyFilter,
       ),
-    [propertyFilter, statusFilter, units],
+    [propertyFilter, occupancyFilter, units],
   );
 
   const handleSortChange = (key: string, direction: SortDirection) => {
@@ -138,6 +133,7 @@ export default function UnitsPage() {
           square_feet: values.square_feet,
           market_rent: values.market_rent,
           status: values.status,
+          capacity: values.capacity,
         };
         await updateUnit(selectedUnit.id, updates);
       } else {
@@ -181,9 +177,9 @@ export default function UnitsPage() {
     [loadUnits, page, units.length],
   );
 
-  const handleFilterChange = (nextProperty: string, nextStatus: UnitStatus | "all") => {
+  const handleFilterChange = (nextProperty: string, nextOccupancy: UnitOccupancy | "all") => {
     setPropertyFilter(nextProperty);
-    setStatusFilter(nextStatus);
+    setOccupancyFilter(nextOccupancy);
     setPage(1);
   };
 
@@ -198,15 +194,20 @@ export default function UnitsPage() {
         render: (row) => <span>{propertyLookup[row.property_id] ?? "Unknown property"}</span>,
       },
       {
-        key: "status",
-        header: "Status",
+        key: "occupancy",
+        header: "Occupancy",
         sortable: true,
-        accessor: (row) => row.status,
-        render: (row) => (
-          <span className="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium capitalize text-slate-700">
-            {row.status}
-          </span>
-        ),
+        accessor: (row) => `${row.occupancy}-${row.occupied_places}`,
+        render: (row) => {
+          const { label, tone } = describeOccupancy(row);
+          return (
+            <span
+              className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${tone}`}
+            >
+              {label}
+            </span>
+          );
+        },
       },
       { key: "bedrooms", header: "Bedrooms", sortable: true, accessor: (row) => row.bedrooms },
       { key: "bathrooms", header: "Bathrooms", sortable: true, accessor: (row) => row.bathrooms },
@@ -269,7 +270,7 @@ export default function UnitsPage() {
             <select
               id="unit-property-filter"
               value={propertyFilter}
-              onChange={(event) => handleFilterChange(event.target.value, statusFilter)}
+              onChange={(event) => handleFilterChange(event.target.value, occupancyFilter)}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
             >
               <option value="all">All properties</option>
@@ -282,18 +283,18 @@ export default function UnitsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="unit-status-filter">
-              Status
+            <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="unit-occupancy-filter">
+              Occupancy
             </label>
             <select
-              id="unit-status-filter"
-              value={statusFilter}
+              id="unit-occupancy-filter"
+              value={occupancyFilter}
               onChange={(event) =>
-                handleFilterChange(propertyFilter, event.target.value as UnitStatus | "all")
+                handleFilterChange(propertyFilter, event.target.value as UnitOccupancy | "all")
               }
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
             >
-              {statusOptions.map((option) => (
+              {occupancyFilterOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -307,7 +308,7 @@ export default function UnitsPage() {
               variant="secondary"
               className="w-full"
               onClick={() => handleFilterChange("all", "all")}
-              disabled={propertyFilter === "all" && statusFilter === "all"}
+              disabled={propertyFilter === "all" && occupancyFilter === "all"}
             >
               Reset filters
             </Button>

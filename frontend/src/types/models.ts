@@ -1,7 +1,10 @@
 ﻿// Domain models: Property, Unit, Tenant, Lease, Payment, MaintenanceRequest.
 export type PropertyType =
-  "single_family" | "multi_family" | "condo" | "commercial";
-export type UnitStatus = "vacant" | "occupied" | "unavailable";
+  "single_family" | "multi_family" | "condo" | "student_house";
+/** Whether a unit can be leased. Occupancy is derived from active leases. */
+export type UnitStatus = "available" | "unavailable";
+/** vacant 0/n, partial (shared room, some places taken), full n/n. */
+export type UnitOccupancy = "vacant" | "partial" | "full" | "unavailable";
 export type LeaseStatus = "draft" | "active" | "expired" | "terminated";
 export type InvoiceStatus = "open" | "paid" | "partial" | "overdue" | "void";
 export type PaymentMethod =
@@ -21,6 +24,8 @@ export interface Property {
   postal_code: string;
   country: string;
   property_type: PropertyType;
+  /** Bathrooms shared by a whole student house; null otherwise. */
+  shared_bathrooms: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -33,6 +38,11 @@ export interface Unit {
   square_feet: number | null;
   market_rent: string;
   status: UnitStatus;
+  /** People who can hold a lease at once (2 for a shared room). */
+  capacity: number;
+  /** Active leases covering today. */
+  occupied_places: number;
+  occupancy: UnitOccupancy;
   created_at: string;
   updated_at: string;
 }
@@ -56,6 +66,8 @@ export interface Lease {
   deposit_amount: string;
   billing_day: number;
   status: LeaseStatus;
+  /** Place held in the unit (2 = second person in a shared room); null for drafts. */
+  place: number | null;
   created_at: string;
   updated_at: string;
 }
