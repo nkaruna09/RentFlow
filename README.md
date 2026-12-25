@@ -288,10 +288,13 @@ The frontend should be available at:
 ### Optional: run everything together with Docker Compose
 
 ```powershell
-docker compose up --build
+.\scripts\bootstrap.ps1 -Seed   # first run: env files, build, migrate, demo data
+.\scripts\reset-db.ps1          # later: wipe the local database and reseed
 ```
 
-This starts the database, API, and web app together. If you want to run the backend and frontend manually for active development, keep them separate as shown above.
+This starts the database, the Azurite blob emulator (document uploads), the API, and the web app together, all free and local. `-Seed` creates two properties with leases, rent history, an overdue invoice and maintenance requests; log in as `landlord@example.com` or `tenant@example.com` with password `rentflow-demo`. If you want to run the backend and frontend manually for active development, keep them separate as shown above.
+
+If you start the stack yourself, use `docker compose up --build --renew-anon-volumes` so the web container doesn't keep a stale `node_modules` after dependency changes.
 
 ---
 

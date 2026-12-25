@@ -20,7 +20,8 @@ services:
 
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite
-    command: azurite-blob --blobHost 0.0.0.0 --loose
+    # --location: keep blobs in the azurite-data volume, not the container layer.
+    command: azurite-blob --blobHost 0.0.0.0 --location /data --loose
     ports:
       - "${AZURITE_BLOB_PORT:-10000}:10000"
     volumes:
